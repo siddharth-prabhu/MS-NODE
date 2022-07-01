@@ -8,6 +8,10 @@ import chex
 from functools import partial
 from collections import defaultdict
 
+import matplotlib.pyplot as plt
+from numpy import record
+
+
 # need to differentiate with respect to inputs later
 def neural_network(x : chex.Array , parameters : dict) -> chex.Array:
 
@@ -30,16 +34,21 @@ def init_parameters(key : chex.Array, dimensions : list, scale : float = 10**-2)
     return parameters
 
 # need to differentiate with respect to parameters
-@jit
-@partial(value_and_grad, argnums = (1))
-def neural_network_loss(x : chex.Array, parameters : dict, y_expt : chex.Array) -> chex.Array:
+# @jit
+# @partial(value_and_grad, argnums = (1))
+def neural_network_loss(x : chex.Array, parameters : dict, y_expt : chex.Array, weight_decay : float = 0.01) -> chex.Array:
 
     y_pred = vmap(neural_network, (0, None))(x, parameters)
-    return jnp.mean((y_pred - y_expt)**2)
+    
+    cost = 0
+    for param in parameters["weights"]:
+        cost += jnp.linalg.norm(param)**2
+    
+    return jnp.mean((y_pred - y_expt)**2) + weight_decay*cost
 
-# relu activation function
+# relu activation function; jnp.where is jittable
 def relu(x : chex.Array) -> chex.Array:
-    return jnp.maximum(x, 0)
+    return jnp.where(x < 0., 0., x)
 
 def gelu(x : chex.Array) -> chex.Array:
     # Gaussian Error Linear Units activation function
@@ -74,15 +83,19 @@ def dataloader(key : chex.Array, arrays : tuple, batch_size : int, shuffle : boo
             yield tuple(array[permutation[start:end]] for array in arrays)
             start, end = end, end + batch_size
 
+def train_test_split(arrays : tuple, ratio : float) -> tuple:
+    samples = int(ratio*arrays[0].shape[0])
 
+    return tuple(array[:samples] for array in arrays), tuple(array[samples:] for array in arrays)
 
 if __name__ == "__main__":
 
     # concentrations and time as input and only  concentrations as output
     dimensions = [5, 10, 10, 10, 4] 
-    epochs = 100
+    epochs = 10
     batch_size = 32
     learning_rate = 0.001
+    record_dict = defaultdict(list)
 
     # initialize parameters
     key = jrandom.PRNGKey(10)
@@ -93,13 +106,26 @@ if __name__ == "__main__":
     time_span = jnp.arange(0, 5, 0.01)
     n_expt = 2
     X, y, y_der = create_dataset(key_dataset, time_span, n_expt)
+    (X_train, y_train, y_der_train), (X_test, y_test, y_der_test) = train_test_split((X, y, y_der), 0.9)
+    jitted_loss = jit(grad(neural_network_loss, argnums = 1))
 
-    for epoch, (X_train, y_train) in zip(range(epochs), dataloader(key_dataloader, (X, y), batch_size)):
+    for epoch, (X_train_batch, y_train_batch) in zip(range(epochs), dataloader(key_dataloader, (X_train, y_train), batch_size)):
         
-        loss, grad = neural_network_loss(X_train, parameters, y_train)
-        print(f"Epoch : {epoch}, Loss : {loss}")
+        loss, grad = jitted_loss(X_train_batch, parameters, y_train_batch)
+        loss_test = neural_network_loss(X_test, parameters, y_test)
+        print(f"Epoch : {epoch}, Training Loss : {loss}, Testing Loss : {loss_test}")
+        
+        # record losses
+        record_dict["Loss_train"].append(loss)
+        record_dict["Loss_test"].append(loss_test)
         for key in parameters:
             parameters[key] = [param - param_grad*learning_rate for param, param_grad in zip(parameters[key], grad[key])]
     
-
+    
+    # plotting losses
+    record_dict["Epochs"].extend(range(epochs))
+    plt.plot(record_dict["Epochs"], record_dict["Loss_train"], label = "Training loss")
+    plt.plot(record_dict["Epochs"], record_dict["Loss_test"], label = "Testing loss")
+    plt.legend()
+    plt.savefig("Loss_plot")
 
