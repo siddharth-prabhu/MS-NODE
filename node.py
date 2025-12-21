@@ -26,11 +26,13 @@ from ddeint import ddeint
 
 import diffrax 
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
 
 parser = argparse.ArgumentParser("EqualityConstraintMultipleShooting")
 parser.add_argument("--system", type = str, default = "LV", help = "The dynamic system to be simulated")
 parser.add_argument("--hlayers", type = str, default = "32", help = "The dimensions of hidden layers")
 parser.add_argument("--iterations", type = int, default = 1000, help = "The maximum number of iterations to be performed in parameter estimation")
+parser.add_argument("--guess", type = str, default = "init", choices = ["init", "ones", "zeros", "expt", "rnd"], help = "Initialization type for the states")
 parser.add_argument("--lr", type = float, default = 0.001, help = "The learning rate of adam optimizer")
 parser.add_argument("--msg", type = str, default = "", help = "Short description of the simulation")
 parser.add_argument("--id", type = str, default = "", help = "Slurm job id")
@@ -44,6 +46,7 @@ parser.add_argument("--method", type = str, choices = ["CG", "LS"], default = "C
 parser.add_argument("--auto", type = int, default = 1, help = "Autonomous differential equation ?")
 parser.add_argument("--reg", type = float, default = 1., help = "Equality constraint regularization")
 parser.add_argument("--sch", type = str, default = "1000000", help = "The step change learning rate schedule")
+parser.add_argument("--node", type = int, default = 0, help = "Whether to train node or not")
 
 pargs = parser.parse_args()
 
@@ -300,6 +303,41 @@ def glycolysis(t, S, p):
         psi * kappa * (S4 - S7) - k * S7,
     ])
 
+def HodgkinHuxley(t, x, p):
+    # https://shanferns.github.io/Tutorial_file/Tutorial_1/Action_potentials_tut_part_2.html
+
+    Vm, n, m, h = x  # Unpack state variables
+    
+    # Model parameters
+    Cm = 1.0     # μF/cm^2
+    gNa = 120.0  # mS/cm^2
+    gK = 36.0    # mS/cm^2
+    gL = 0.3     # mS/cm^2
+    ENa = 50.0   # mV
+    EK = -77.0   # mV
+    EL = -50.0   # mV
+    I_ext = 10
+
+    # Gating kinetics
+    alpha_n = 0.01 * (Vm + 55) / (1 - jnp.exp(-(Vm + 55) / 10))
+    beta_n = 0.125 * jnp.exp(-(Vm + 65) / 80)
+    alpha_m = 0.1 * (Vm + 40) / (1 - jnp.exp(-(Vm + 40) / 10))
+    beta_m = 4 * jnp.exp(-(Vm + 65) / 18)
+    alpha_h = 0.07 * jnp.exp(-(Vm + 65) / 20)
+    beta_h = 1 / (1 + jnp.exp(-(Vm + 35) / 10))
+    
+    # Ionic currents
+    I_Na = gNa * m**3 * h * (Vm - ENa)
+    I_K = gK * n**4 * (Vm - EK)
+    I_L = gL * (Vm - EL)
+    
+    return jnp.array([
+        (1 / Cm) * (-I_Na - I_K - I_L + I_ext),
+        alpha_n * (1 - n) - beta_n * n,
+        alpha_m * (1 - m) - beta_m * m,
+        alpha_h * (1 - h) - beta_h * h
+    ])
+
 
 if pargs.system == "KOSC" :
     nx = 2
@@ -330,7 +368,7 @@ elif pargs.system == "OSC" :
     nx = 2
     system = osc 
     xinit = jnp.array([1., 1.])
-    time_span = jnp.arange(0, 10., 0.1)
+    time_span = jnp.arange(0, 40., 0.1)
 elif pargs.system == "ZF" : 
     nx = 2
     system = zebra 
@@ -371,14 +409,20 @@ elif pargs.system == "GLY" :
     nx = 7
     system = glycolysis
     xinit = jnp.array([0.501, 1.955, 0.198, 0.148, 0.161, 0.161, 0.064])
-    time_span = jnp.arange(0, 20, 0.1)
+    time_span = jnp.arange(0, 5, 0.1)
+elif pargs.system == "HH" :
+    nx = 4
+    system = HodgkinHuxley
+    xinit = jnp.array([-5, 0.317, 0.05, 0.6])
+    time_span = jnp.arange(0, 40, 0.1)
 else : 
     assert False, f"System {pargs.system} undefined"
 
 # Divide time_span into intervals with window points
 window = pargs.window
-intervals = (len(time_span) + window - 1 ) // window
-splits = jnp.array_split(time_span, jnp.arange(window, len(time_span), window)) # divide the array into equal parts except the last one
+ntotal = len(time_span)
+intervals = (ntotal + window - 1 ) // window
+splits = jnp.array_split(time_span, jnp.arange(window, ntotal, window)) # divide the array into equal parts except the last one
 splits[-1] = jnp.pad(splits[-1], (0, window - len(splits[-1])), "maximum") # pad the last array with last time point
 time_intervals = jnp.vstack(splits)
 time_intervals = jnp.column_stack((
@@ -395,7 +439,7 @@ scaling = jnp.max(target, axis = 0) if pargs.scale else jnp.ones(nx)
 target /= scaling
 
 # testing data
-time_extra = time_span[-1] + time_span # jnp.arange(0, 40, 0.1)
+time_extra = time_span[-1] + time_span # jnp.arange(0, 100, 0.1) # 
 time_stack = jnp.concatenate((time_span, time_extra[1:]))
 extra_pts = len(time_extra)
 
@@ -443,9 +487,14 @@ naug = pargs.aug
 # shape = (intervals + 1, nx + naug)
 if pargs.load_dir == "." :
     
-    # x_guess = jnp.column_stack((jrandom.normal(key, shape = (intervals + 1, nx )), jnp.zeros(shape = (intervals + 1, naug))))
-    x_guess = jnp.tile(jnp.concatenate((target[0], jnp.zeros(shape = (naug, )))), (intervals + 1, 1))
-    # x_guess = jnp.column_stack((1 * jnp.ones(shape = (intervals + 1, nx)), jnp.zeros(shape = (intervals + 1, naug))))
+    if pargs.guess == "rnd" : 
+        x_guess = jnp.column_stack((jrandom.normal(key, shape = (intervals + 1, nx )), jnp.zeros(shape = (intervals + 1, naug)))) # random initialization 
+    elif pargs.guess == "init" : 
+        x_guess = jnp.tile(jnp.concatenate((target[0], jnp.zeros(shape = (naug, )))), (intervals + 1, 1)) # initial conditions
+    elif pargs.guess == "expt" : 
+        x_guess = jnp.column_stack((jnp.vstack((target[::pargs.window], target[-1])), jnp.zeros(shape = (intervals + 1, naug)))) # initialize with measurements
+    elif pargs.guess == "ones" : 
+        x_guess = jnp.column_stack((1 * jnp.ones(shape = (intervals + 1, nx)), jnp.zeros(shape = (intervals + 1, naug)))) # initilialize as ones
 
     p_guess = {f"nx{i + 1}" : init_params(keys[0], [nx + naug + (0 if pargs.auto else 1), *hlayers, 1], scale = 0.01) for i in range(nx)}
     # p_guess = init_params(keys[0], [nx + naug + (0 if pargs.auto else 1), *hlayers, nx], scale = 0.01)
@@ -480,8 +529,7 @@ def equality_constraints(x, p, time_intervals, target):
 def objective_equality_constraints(x, p, time_intervals, target):
     x, p = unravel_x(x), unravel_p(p)
     g, sol = equality_constraints(x, p, time_intervals, target)
-
-    return jnp.mean((jnp.vstack(sol[:, 1:, :])[:, :nx] - target)**2), g.flatten(), sol
+    return jnp.mean((jnp.vstack(sol[:, 1:, :])[:ntotal, :nx] - target)**2), g.flatten(), sol
 
 def gradient(x, p, lam, time_intervals, target):
     
@@ -623,9 +671,12 @@ _gradient = jax.jit(lambda _x, _p, _lam : gradient(_x, _p, _lam, time_intervals,
 
 def steps(flatten_x, flatten_p, flatten_lam, lr, maxiter, opt_state = None):
 
+    # Lists to store resutls 
+    alist_obj, alist_con = [], []
+
     iteration = 0
     x, p, lam = flatten_x, flatten_p, flatten_lam
-    
+
     boundaries = list(map(int, pargs.sch.split(", ")))
     values = [lr] + [0.1**(i + 1) * lr for i, _ in enumerate(boundaries)]
     _opt_init, _opt_update, _get_params = optimizers.adam(optimizers.piecewise_constant(boundaries, values))
@@ -641,9 +692,12 @@ def steps(flatten_x, flatten_p, flatten_lam, lr, maxiter, opt_state = None):
         x, p, lam = _get_params(opt_state)
         f, g, sol = objective_equality_constraints(x, p, time_intervals, target)
 
-        logger.info(f"iteration {iteration} : objective, {f}, equality constraint loss {jnp.linalg.norm(g, jnp.inf)}, Lagrangian {f + pargs.reg * jnp.dot(lam, g)}")
+        gnorm = jnp.linalg.norm(g, jnp.inf)
+        alist_obj.append(f)
+        alist_con.append(gnorm)
+        logger.info(f"iteration {iteration} : objective, {f}, equality constraint loss {gnorm}, Lagrangian {f + pargs.reg * jnp.dot(lam, g)}")
         
-        if iteration % 100 == 0 and pargs.system != "KM" :  
+        if iteration % 50 == 0 and pargs.system != "KM" :  
             try : 
                 traj_extra = odeint(foo, sol[-1, -1], time_extra, unravel_p(p))
             except : 
@@ -656,6 +710,27 @@ def steps(flatten_x, flatten_p, flatten_lam, lr, maxiter, opt_state = None):
         logger.info(f"Gradient norm x : {jnp.linalg.norm(dx)}, p : {jnp.linalg.norm(dp)}, lam : {jnp.linalg.norm(dlam)}")
         opt_state =  _opt_update(iteration, (-dx, -dp, -dlam), opt_state)
         logger.info(f"{divider}")
+
+
+    with plt.style.context(["science", "notebook", "bright"]):
+        
+        fig, ax = plt.subplots(1, 2, figsize = (15, 5)) 
+        fig.subplots_adjust(wspace = 0.4)
+        ax[0].plot(range(maxiter), alist_obj, "o", markersize = 2)
+        ax[1].plot(range(maxiter), alist_con, "o", markersize = 2)
+        
+        ax[0].set(xlabel = "Iteration", ylabel = "Objective")
+        ax[1].set(xlabel = "Iteration", ylabel = "Constraint Violation")
+
+        ax[0].set_yscale("symlog", linthresh = 1)
+        formatter = mticker.FuncFormatter(lambda x, pos : f'{x:.2e}')
+        ax[0].yaxis.set_major_formatter(formatter)
+        
+        ax[1].set_yscale("symlog", linthresh = 1)
+        ax[1].yaxis.set_major_formatter(formatter)
+        
+
+        plt.savefig(os.path.join(_dir, "Training"))
 
     logger.info(f"{divider} \nEnding Optimization")
     return x, p, lam, opt_state
@@ -689,7 +764,7 @@ save_params({"xopt" : unravel_x(xopt), "popt" : unravel_p(popt), "lamopt" : unra
 loss, g, traj = objective_equality_constraints(xopt, popt, time_intervals, target)
 logger.info(f"{divider}")
 logger.info(f"Training (MSE) : {loss}, Primal infeasibility {jnp.linalg.norm(g, jnp.inf)}")
-traj = jnp.vstack(traj[:, 1:, :])
+traj = jnp.vstack(traj[:, 1:, :])[:ntotal]
 
 # predictions 
 with plt.style.context(["science", "notebook", "bright"]):
@@ -743,56 +818,61 @@ with plt.style.context(["science", "notebook", "bright"]):
 
 ##########################################################################################################################################################################
 # Training NODE for comparison
-"""
-logger.info(f"{'--'*20}")
-logger.info("Training NODE")
+if pargs.node : 
 
-def naive_objective(p):
-    sol = odeint(foo, xinit, time_span, p)
-    return jnp.mean((sol - target)**2), sol
-    
+    logger.info(f"{'--'*20}")
+    logger.info("Training NODE")
 
-p = p_guess
-_gradient_naive = jax.jit(jax.value_and_grad(naive_objective, has_aux = True))
+    def naive_objective(p):
+        sol = odeint(foo, target[0], time_span, p) # initial conditions are always known
+        return jnp.mean((sol - target)**2), sol
+        
 
-lr = pargs.lr
-boundaries, values = [6000], [lr, 0.1 * lr]
-_opt_init, _opt_update, _get_params = optimizers.adam(optimizers.piecewise_constant(boundaries, values))
-opt_state = _opt_init(p)
+    p = {f"nx{i + 1}" : init_params(keys[0], [nx + naug + (0 if pargs.auto else 1), *hlayers, 1], scale = 0.01) for i in range(nx)}
+    _gradient_naive = jax.jit(jax.value_and_grad(naive_objective, has_aux = True))
 
-iteration = 0
-while iteration < pargs.iterations : 
+    lr = pargs.lr
+    boundaries = list(map(int, pargs.sch.split(", ")))
+    values = [lr] + [0.1**(i + 1) * lr for i, _ in enumerate(boundaries)]
+    _opt_init, _opt_update, _get_params = optimizers.adam(optimizers.piecewise_constant(boundaries, values))
+    opt_state = _opt_init(p)
 
-    p = _get_params(opt_state)
-    (f, _), dp = _gradient_naive(p)
-    logger.info(f"iteration {iteration} : objective, {f}")
-    opt_state =  _opt_update(iteration, dp, opt_state)
-    iteration += 1
+    iteration = 0
+    while iteration < pargs.iterations : 
+
+        p = _get_params(opt_state)
+        (f, _), dp = _gradient_naive(p)
+        logger.info(f"iteration {iteration} : objective, {f}")
+        opt_state =  _opt_update(iteration, dp, opt_state)
+        iteration += 1
+        logger.info(f"{divider}")
+
+
+    # extrapolating to unseeen timepoints
+    popt_naive = p
+    traj_naive_stack = odeint(foo, target[0], time_stack, popt_naive)
+
+    logger.info(f"Training (MSE) : {jnp.mean((target_stack[: len(time_span), :] - traj_naive_stack[: len(time_span), :])**2)}")
+    logger.info(f"Testing (MSE) : {jnp.mean((target_stack[-extra_pts : , :] - traj_naive_stack[-extra_pts : , :])**2)}")
     logger.info(f"{divider}")
 
+    with plt.style.context(["science", "notebook", "bright"]):
+        rows = round(nx / 2)
+        fig, ax = plt.subplots(rows, 2, figsize = (14, 5 * rows))
+        ax = ax.flatten()
+        alist = ["x", "y", "z", "w", "a", "b", "c"]
+        for i in range(nx) :
+            ax[i].plot(time_stack, target_stack[:, i], "o", label = "Data", markersize = 2)
+            ax[i].plot(time_stack, traj_stack[:, i], label = "MS-NODE")
+            ax[i].plot(time_stack, traj_naive_stack[:, i], label = "NODE")
+            ax[i].axvline(time_span[-1], color = "k")
 
-# extrapolating to unseeen timepoints
-popt_naive = p
-traj_naive_stack = odeint(foo, xinit, time_stack, popt_naive)
+            # zoomout by a factor
+            ylim = ax[i].get_ylim()
+            factor = 0.3
+            ax[i].set_ylim((ylim[0] + ylim[1])/2 + jnp.array((-0.5, 0.5)) * (ylim[1] - ylim[0]) * (1 + factor))
+            
+            ax[i].set(ylabel = alist[i], xlabel = "Time")
+            ax[i].legend(loc = "upper right", fontsize = "medium")
 
-with plt.style.context(["science", "notebook", "bright"]):
-    rows = round(nx / 2)
-    fig, ax = plt.subplots(rows, 2, figsize = (14, 5 * rows))
-    ax = ax.flatten()
-    alist = ["x", "y", "z", "w", "a", "b", "c"]
-    for i in range(nx) :
-        ax[i].plot(time_stack, target_stack[:, i], "o", label = "Data", markersize = 2)
-        ax[i].plot(time_stack, traj_stack[:, i], label = "MS-NODE")
-        ax[i].plot(time_stack, traj_naive_stack[:, i], label = "NODE")
-        ax[i].axvline(time_span[-1], color = "k")
-
-        # zoomout by a factor
-        ylim = ax[i].get_ylim()
-        factor = 0.3
-        ax[i].set_ylim((ylim[0] + ylim[1])/2 + jnp.array((-0.5, 0.5)) * (ylim[1] - ylim[0]) * (1 + factor))
-        
-        ax[i].set(ylabel = alist[i], xlabel = "Time")
-        ax[i].legend(loc = "upper right", fontsize = "medium")
-
-    plt.savefig(os.path.join(_dir, "PredictionsComparison"))
-"""
+        plt.savefig(os.path.join(_dir, "PredictionsComparison"))
