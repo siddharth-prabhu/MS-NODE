@@ -6,7 +6,7 @@ import pickle
 import argparse
 from pprint import pformat
 from typing import List, Dict, Any
-from collections import defaultdict
+from collections import defaultdict, OrderedDict
 from datetime import datetime
 import inspect
 import logging
@@ -338,6 +338,50 @@ def HodgkinHuxley(t, x, p):
         alpha_h * (1 - h) - beta_h * h
     ])
 
+def Aizawa(t, x, p):
+    # https://arxiv.org/pdf/2310.05573
+    return jnp.array([
+        - 3.5 * x[1] + x[0] * (-0.7 + x[2]), 
+        3.5 * x[0] + x[1] * (-0.7 + x[2]), 
+        0.95 * x[2] + 0.65 + 0.1 * x[0]**3 * x[2] - x[2]**3 / 3 - (x[0]**2 + x[1]**2) * (0.25 * x[2] + 1)
+    ]) 
+
+def DampedDoubleWellOscillator(t, x, p):
+    # https://arxiv.org/pdf/2310.05573
+    return jnp.array([
+        x[1], 
+        - 0.18 * x[1] - x[0]**3 + x[0]
+    ])
+
+def RosslerAttractorPeriodic(t, x, p):
+    # https://arxiv.org/pdf/2310.05573 
+    return jnp.array([
+        5 * (-x[1] - x[2]), 
+        5 * (0.1 * x[1] + x[0]),
+        5 * (0.2 + x[2] * (- 5.7 + x[0]))
+    ])
+
+def CellCycleTyson(t, x, p):
+    # https://arxiv.org/pdf/2310.05573 
+    return jnp.array([
+        15.3 * (0.001 + x[0]**2) * (- x[0] + x[1]) - x[0], 
+        0.3 - x[0]
+    ])
+
+def ChlorineDioxideReaction(t, x, p):
+    # https://arxiv.org/pdf/2310.05573 
+    return jnp.array([
+        8.9 - 4 * x[0] * x[1] / (x[0]**2 + 1) - x[0], 
+        1.4 * x[0] * (- x[1] / (x[0]**2 + 1) + 1)
+    ])
+
+def RotationalShearFlow(t, x, p):
+    # https://arxiv.org/pdf/2310.05573 
+    return jnp.array([
+        jnp.cos(x[0]) * jnp.cos(x[1]) / jnp.sin(x[1]), 
+        (4.2 * jnp.sin(x[1])**2 + jnp.cos(x[1])**2) * jnp.sin(x[0])
+    ])
+
 
 if pargs.system == "KOSC" :
     nx = 2
@@ -353,11 +397,12 @@ elif pargs.system == "CAL" :
     nx = 4
     system = calcium 
     xinit = jnp.array([0.12, 0.31, 0.0058, 4.3])
-    time_span = jnp.arange(0, 20, 0.1)
+    time_span = jnp.arange(0, 30, 0.1)
 elif pargs.system == "LV" : 
     nx = 2
     system = lotka_volterra 
-    xinit = jnp.array([1., 1.])
+    # xinit = jnp.array([1., 1.])
+    xinit = jnp.array([2, 2.])
     time_span = jnp.arange(0, 20, 0.1)
 elif pargs.system == "VDP" :
     nx = 2 
@@ -394,7 +439,7 @@ elif pargs.system == "MHD" :
     nx = 6
     system = mhd
     xinit = 0.1 * jnp.array([1, 2, 3, 4, 5, 6.])
-    time_span = jnp.arange(0, 10, 0.1)
+    time_span = jnp.arange(0, 20, 0.1)
 elif pargs.system == "DP" :
     nx = 4
     system = double_pendulum
@@ -415,6 +460,36 @@ elif pargs.system == "HH" :
     system = HodgkinHuxley
     xinit = jnp.array([-5, 0.317, 0.05, 0.6])
     time_span = jnp.arange(0, 40, 0.1)
+elif pargs.system == "AZ" :
+    nx = 3
+    system = Aizawa
+    xinit = jnp.array([0.1, 0.05, 0.05])
+    time_span = jnp.arange(0, 40, 0.1)
+elif pargs.system == "DW" :
+    nx = 2
+    system = DampedDoubleWellOscillator
+    xinit = jnp.array([-1.8, -1.8])
+    time_span = jnp.arange(0, 20, 0.1)
+elif pargs.system == "RAP" :
+    nx = 3
+    system = RosslerAttractorPeriodic
+    xinit = jnp.array([2.3, 1.1, 0.8])
+    time_span = jnp.arange(0, 10, 0.1)
+elif pargs.system == "CCT" :
+    nx = 2
+    system = CellCycleTyson
+    xinit = jnp.array([0.8, 0.3])
+    time_span = jnp.arange(0, 20, 0.1)
+elif pargs.system == "CDR" :
+    nx = 2
+    system = ChlorineDioxideReaction
+    xinit = jnp.array([0.2, 0.35])
+    time_span = jnp.arange(0, 20, 0.1)
+elif pargs.system == "RSF" :
+    nx = 2
+    system = RotationalShearFlow
+    xinit = jnp.array([1.13, - 0.3])
+    time_span = jnp.arange(0, 10, 0.1)
 else : 
     assert False, f"System {pargs.system} undefined"
 
@@ -672,7 +747,7 @@ _gradient = jax.jit(lambda _x, _p, _lam : gradient(_x, _p, _lam, time_intervals,
 def steps(flatten_x, flatten_p, flatten_lam, lr, maxiter, opt_state = None):
 
     # Lists to store resutls 
-    alist_obj, alist_con = [], []
+    alist_obj, alist_con, alist_test = [], [], OrderedDict()
 
     iteration = 0
     x, p, lam = flatten_x, flatten_p, flatten_lam
@@ -704,7 +779,9 @@ def steps(flatten_x, flatten_p, flatten_lam, lr, maxiter, opt_state = None):
                 traj_extra = None
             else : 
                 if traj_extra is not None :
-                    logger.info(f"Test loss {jnp.mean((target_stack[-extra_pts :, :] - traj_extra)**2)}")
+                    test_loss = jnp.mean((target_stack[-extra_pts :, :] - traj_extra)**2)
+                    logger.info(f"Test loss {test_loss}")
+                    alist_test[iteration] = test_loss
 
         dx, dp, dlam = _gradient(x, p, lam)
         logger.info(f"Gradient norm x : {jnp.linalg.norm(dx)}, p : {jnp.linalg.norm(dp)}, lam : {jnp.linalg.norm(dlam)}")
@@ -714,22 +791,26 @@ def steps(flatten_x, flatten_p, flatten_lam, lr, maxiter, opt_state = None):
 
     with plt.style.context(["science", "notebook", "bright"]):
         
-        fig, ax = plt.subplots(1, 2, figsize = (15, 5)) 
+        fig, ax = plt.subplots(1, 3, figsize = (20, 5)) 
         fig.subplots_adjust(wspace = 0.4)
         ax[0].plot(range(maxiter), alist_obj, "o", markersize = 2)
         ax[1].plot(range(maxiter), alist_con, "o", markersize = 2)
-        
-        ax[0].set(xlabel = "Iteration", ylabel = "Objective")
-        ax[1].set(xlabel = "Iteration", ylabel = "Constraint Violation")
+        ax[2].plot(list(alist_test.keys()), list(alist_test.values()), "o", markersize = 2)
 
-        ax[0].set_yscale("symlog", linthresh = 1)
+        ax[0].set(xlabel = "Iteration", ylabel = "Training Loss")
+        ax[1].set(xlabel = "Iteration", ylabel = "Constraint Violation")
+        ax[2].set(xlabel = "Iteration", ylabel = "Testing Loss")
+
         formatter = mticker.FuncFormatter(lambda x, pos : f'{x:.2e}')
+        ax[0].set_yscale("symlog", linthresh = 1)
         ax[0].yaxis.set_major_formatter(formatter)
         
         ax[1].set_yscale("symlog", linthresh = 1)
         ax[1].yaxis.set_major_formatter(formatter)
-        
 
+        ax[2].set_yscale("symlog", linthresh = 1)
+        ax[2].yaxis.set_major_formatter(formatter)
+        
         plt.savefig(os.path.join(_dir, "Training"))
 
     logger.info(f"{divider} \nEnding Optimization")
