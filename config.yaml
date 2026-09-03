@@ -1,0 +1,701 @@
+LV:
+  hlayers: "64"
+  auto: 1
+  scale: 0
+  noise: 0.0
+  loadDir: "."
+  lr: 0.01
+  iterations: 20000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  tol: 5.0e-6
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    ho_reg: 0.01
+    patience: 500
+
+KOSC:
+  hlayers: 32, 64, 64
+  auto: 1
+  scale: 0
+  noise: 0.0
+  loadDir: .
+  lr: 0.01
+  iterations: 20000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  tol: 1.0e-5
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1.
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+VDP:
+  hlayers: '32'
+  auto: 1
+  scale: 0
+  noise: 0.0
+  loadDir: .
+  lr: 0.01
+  iterations: 10000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: "Interval"
+  tol: 5.0e-05
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+GW:
+  hlayers: "32, 32"
+  auto: 1
+  scale: 0
+  noise: 0.0
+  loadDir: .
+  lr: 0.01
+  iterations: 5000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: "Interval"
+  tol: 1.0e-06
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+CAL:
+  hlayers: '32'
+  auto: 1
+  scale: 1
+  noise: 0.0
+  loadDir: "log/CAL/MSNODE/2026-08-23 07:23:21.076198/params"
+  lr: 0.0001
+  iterations: 50000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  tol: 5.0e-06
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: expt
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+ZF:
+  hlayers: '32'
+  auto: 1
+  scale: 1
+  noise: 0.0
+  loadDir: .
+  lr: 0.001
+  iterations: 10000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: "Interval"
+  tol: 5.0e-06
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1.0
+  augLag:
+    window: 10
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+CSTR:
+  hlayers: '32'
+  auto: 1
+  scale: 1
+  noise: 0.0
+  loadDir: .
+  lr: 0.001
+  iterations: 10000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ''
+  tol: 5.0e-05
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: expt
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 100
+    ho_reg: 0
+
+ORG:
+  hlayers: 32, 32
+  auto: 1
+  scale: 1
+  noise: 0.0
+  loadDir: .
+  iterations: 15000
+  printEveryEpochs: 50
+  lrScheduler: none
+  lr: 0.001
+  sch: '1000000'
+  msg: ''
+  id: ''
+  subdir: "Interval"
+  tol: 5.0e-06
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+MHD:
+  hlayers: "32, 64, 64"
+  auto: 1
+  scale: 0
+  noise: 0.0
+  loadDir: "log/MHD/MSNODE/2026-08-26 10:16:04.839848/params"
+  lr: 0.0001
+  iterations: 50000
+  printEveryEpochs: 50
+  sch: '10000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  tol: 5.0e-06
+  MSNODE:
+    window: 5
+    guess: expt
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+FHN:
+  hlayers: '32'
+  auto: 1
+  scale: 1
+  noise: 0.0
+  loadDir: .
+  lr: 0.01
+  iterations: 50000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  tol: 1.0e-05
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+GLY:
+  hlayers: 32, 64
+  auto: 1
+  scale: 0
+  noise: 0.0
+  loadDir: log/GLY/MSNODE/2026-08-17 16:37:30.038681/params
+  lr: 0.01
+  iterations: 1550
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ''
+  tol: 1.0e-05
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 100
+    ho_reg: 0
+
+HH:
+  hlayers: "32, 64"
+  auto: 1
+  scale: 1
+  noise: 0.0
+  loadDir: .
+  lr: 0.01
+  iterations: 6350
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  tol: 5.0e-05
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+AZ:
+  hlayers: '32'
+  auto: 1
+  scale: 0
+  noise: 0.0
+  loadDir: "log/AZ/MSNODE/2026-08-24 07:31:19.859656/params"
+  lr: 0.001
+  iterations: 50000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  tol: 5.0e-05
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+DW:
+  hlayers: 32, 32
+  auto: 1
+  scale: 0
+  noise: 0.0
+  loadDir: "log/DW/MSNODE/2026-08-22 18:53:58.921140/params"
+  lr: 0.001
+  iterations: 50000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  tol: 1.0e-06
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+RAP:
+  hlayers: 32, 64
+  auto: 1
+  scale: 1
+  noise: 0.0
+  loadDir: .
+  lr: 0.001
+  iterations: 50000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  tol: 4.0e-05
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+CCT:
+  hlayers: '32'
+  auto: 1
+  scale: 0
+  noise: 0.0
+  loadDir: "log/CCT/MSNODE/2026-08-22 19:13:33.628900/params"
+  lr: 0.001
+  iterations: 50000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  tol: 2.0e-05
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+CDR:
+  hlayers: 32, 64
+  auto: 1
+  scale: 0
+  noise: 0.0
+  loadDir: "log/CDR/MSNODE/2026-08-22 18:43:55.839707/params"
+  lr: 0.01
+  iterations: 50000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  tol: 1.0e-05
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+RSF:
+  hlayers: 32, 64, 64
+  auto: 1
+  scale: 0
+  noise: 0.0
+  loadDir: .
+  lr: 0.01
+  iterations: 2450
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  tol: 1.0e-06
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
