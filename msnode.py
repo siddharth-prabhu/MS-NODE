@@ -23,10 +23,11 @@ import jax.random as jrandom
 from jax import flatten_util, tree_util
 from jax.example_libraries import optimizers
 from tqdm import tqdm
+import numpy as np
 import pandas as pd
 
 from systems import get_system
-from utils import load_config, save_params, load_params, init_params, odeint, plot_target, plot_training, plot_comparison, make_lr_schedule
+from utils import load_config, save_params, load_params, init_params, odeint, plot_target, plot_training, plot_comparison, plot_phase, make_lr_schedule
 
 parser = argparse.ArgumentParser("EqualityConstraintMultipleShooting")
 parser.add_argument("--system", type = str, default = "LV", help = "The dynamic system to be simulated")
@@ -405,22 +406,36 @@ else :
 # plotting results
 loss, g, traj, _ = objective_equality_constraints(xopt, popt, time_intervals, target)
 logger.info(f"{divider}")
-logger.info(f"Training (MSE) : {loss}, Primal infeasibility {jnp.linalg.norm(g, jnp.inf)}")
 traj = jnp.vstack(traj[:, 1:, :])[:ntotal]
+pred = traj * scaling
+target_unscaled = target * scaling
+target_stack_unscaled = target_stack * scaling
 
-plot_comparison(time_span, target, {"MS-NODE": traj}, nx, _dir, filename="Predictions", vline=time_span[-1], annotate_regions=True, training_only=True, combined=True)
+train_mse = float(jnp.mean((pred - target_unscaled) ** 2))
+logger.info(f"Training (MSE) : {train_mse}, Primal infeasibility {jnp.linalg.norm(g, jnp.inf)}")
+
+plot_comparison(time_span, target_unscaled, {"MS-NODE": pred}, nx, _dir, filename="Predictions", vline=time_span[-1], annotate_regions=True, training_only=True, combined=True)
 
 # shooting on training timepoints
 traj_shooting, _ = odeint(foo, target[0], time_span, unravel_p(popt), pargs.solver)
-logger.info(f"Shooting (MSE) : {jnp.mean((traj_shooting[:, :nx] - target)**2)}")
+ss_mse = float(jnp.mean((traj_shooting[:, :nx] * scaling - target_unscaled) ** 2))
+logger.info(f"Shooting (MSE) : {ss_mse}")
 
-# extrapolating to unseeen timepoints
+# extrapolating to unseen timepoints
 x_end = traj[-1, :nx]
 traj_extra, _ = odeint(foo, x_end, time_extra, unravel_p(popt), pargs.solver)
-traj_stack = jnp.vstack((traj, traj_extra[1:]))
+traj_stack = jnp.vstack((pred, traj_extra[1:] * scaling))
 
-logger.info(f"Testing/Extrapolation (MSE) : {jnp.mean((target_stack[-extra_pts : , :] - traj_stack[-extra_pts : , :])**2)}")
+test_mse = float(jnp.mean((target_stack_unscaled[-extra_pts:, :] - traj_stack[-extra_pts:, :]) ** 2))
+logger.info(f"Testing/Extrapolation (MSE) : {test_mse}")
 logger.info(f"{divider}")
 
-target_stack_noisy = jnp.vstack((target, target_extra_noisy[1:]))
-plot_comparison(time_stack, target_stack_noisy, {"MS-NODE": traj_stack}, nx, _dir, filename="PredictionsExtrapolation", vline=time_span[-1], annotate_regions=True, combined=True)
+target_stack_noisy_unscaled = jnp.vstack((target_unscaled, target_extra_noisy[1:] * scaling))
+plot_comparison(time_stack, target_stack_noisy_unscaled, {"MS-NODE": traj_stack}, nx, _dir, filename="PredictionsExtrapolation", vline=time_span[-1], annotate_regions=True, combined=True)
+plot_phase(target_stack_noisy_unscaled, {"MS-NODE": traj_stack}, nx, _dir, filename="PredictionsExtrapolation", n_train=len(time_span))
+
+metrics_dir = os.path.join(_dir, "metrics")
+os.makedirs(metrics_dir, exist_ok=True)
+traj_csv = np.column_stack([np.array(time_stack), np.array(traj_stack)])
+header = ",".join(["time"] + [f"x{i}" for i in range(nx)])
+np.savetxt(os.path.join(metrics_dir, "trajectory.csv"), traj_csv, delimiter=",", header=header, comments="")

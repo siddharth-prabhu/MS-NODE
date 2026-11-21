@@ -19,7 +19,7 @@ from jax.example_libraries import optimizers
 import pandas as pd
 
 from systems import get_system
-from utils import load_config, save_params, load_params, init_params, odeint, plot_target, plot_comparison, make_lr_schedule
+from utils import load_config, save_params, load_params, init_params, odeint, plot_target, plot_comparison, plot_phase, make_lr_schedule
 
 
 def train_node(
@@ -105,6 +105,7 @@ def train_node(
     logger.info(f"{divider}")
 
     plot_comparison(time_stack, target_stack, {"NODE": traj_naive_stack}, nx, _dir, filename="PredictionsComparison", vline=time_span[-1], annotate_regions=True, combined=True)
+    plot_phase(target_stack, {"NODE": traj_naive_stack}, nx, _dir, filename="PredictionsComparison", n_train=len(time_span))
 
     return popt_naive, traj_naive_stack
 

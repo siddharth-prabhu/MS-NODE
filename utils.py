@@ -73,6 +73,10 @@ def init_params(key: jnp.ndarray, dimensions: List, scale: float = 0.01) -> Dict
 
 
 def plot_target(time_span, target, nx, _dir):
+    if target.shape[1] > 6:
+        idx = jrandom.choice(jrandom.PRNGKey(2), target.shape[1], shape=(6,), replace=False)
+        target = target[:, idx]
+        nx = 6
     fig, ax = plt.subplots(round(nx / 2), 2, figsize=(14, 5 * round(nx / 2)))
     ax = ax.flatten()
     for i in range(nx):
@@ -142,6 +146,11 @@ STATE_COLORS = ["#4477AA", "#EE6677", "#228833", "#CCBB44", "#66CCEE", "#AA3377"
 
 
 def plot_comparison(time, target_data, trajectories, nx, out_dir, filename, vline=None, annotate_regions=False, training_only=False, combined=False):
+    if target_data.shape[1] > 6:
+        idx = jrandom.choice(jrandom.PRNGKey(2), target_data.shape[1], shape=(6,), replace=False)
+        target_data = target_data[:, idx]
+        trajectories = {k: v[:, idx] for k, v in trajectories.items()}
+        nx = 6
     with plt.style.context(["science", "no-latex", "notebook", "bright"]):
         if combined:
             fig, ax = plt.subplots(figsize=(12, 5))
@@ -175,6 +184,57 @@ def plot_comparison(time, target_data, trajectories, nx, out_dir, filename, vlin
             ax.legend(fontsize="medium", frameon=True, loc="center left", bbox_to_anchor=(1, 0.5))
             fig.tight_layout(rect=[0, 0, 0.85, 1])
             plt.savefig(os.path.join(out_dir, f"{filename}_{STATE_LABELS[i]}"), dpi=300, bbox_inches="tight")
+            plt.close()
+
+
+def plot_phase(target_data, trajectories, nx, out_dir, filename, n_train=None):
+    if nx not in (2, 3):
+        return
+    with plt.style.context(["science", "no-latex", "notebook", "bright"]):
+        if nx == 2:
+            fig, ax = plt.subplots(figsize=(8, 6))
+            ax.plot(target_data[:, 0], target_data[:, 1], "o", color="black", markersize=2, label="Data", zorder=0)
+            for name, traj in trajectories.items():
+                if n_train is not None:
+                    ax.plot(traj[:n_train, 0], traj[:n_train, 1], label=f"{name} (train)", linewidth=1.5, color=STATE_COLORS[0])
+                    ax.plot(traj[n_train:, 0], traj[n_train:, 1], label=f"{name} (test)", linewidth=1.5, color=STATE_COLORS[1])
+                else:
+                    ax.plot(traj[:, 0], traj[:, 1], label=name, linewidth=1.5)
+            ax.set(xlabel=STATE_LABELS[0], ylabel=STATE_LABELS[1])
+            ax.legend(fontsize="medium", frameon=True, loc="center left", bbox_to_anchor=(1, 0.5))
+            fig.tight_layout()
+            ax.xaxis.set_major_locator(mticker.MaxNLocator(4))
+            ax.yaxis.set_major_locator(mticker.MaxNLocator(4))
+            plt.savefig(os.path.join(out_dir, "Phase"), dpi=300, bbox_inches="tight")
+            plt.close()
+        elif nx == 3:
+            fig = plt.figure(figsize=(8, 6))
+            ax = fig.add_subplot(111, projection="3d")
+            ax.plot(target_data[:, 0], target_data[:, 1], target_data[:, 2], "o", color="black", markersize=2, label="Data", zorder=0)
+            for name, traj in trajectories.items():
+                if n_train is not None:
+                    ax.plot(traj[:n_train, 0], traj[:n_train, 1], traj[:n_train, 2], label=f"{name} (train)", linewidth=1.5, color=STATE_COLORS[0])
+                    ax.plot(traj[n_train:, 0], traj[n_train:, 1], traj[n_train:, 2], label=f"{name} (test)", linewidth=1.5, color=STATE_COLORS[1])
+                else:
+                    ax.plot(traj[:, 0], traj[:, 1], traj[:, 2], label=name, linewidth=1.5)
+            ax.set_xlabel(STATE_LABELS[0], labelpad=10)
+            ax.set_ylabel(STATE_LABELS[1], labelpad=10)
+            ax.set_zlabel(STATE_LABELS[2], labelpad=10)
+            ax.tick_params(axis="x", pad=6)
+            ax.tick_params(axis="y", pad=6)
+            ax.tick_params(axis="z", pad=6)
+            ax.legend(fontsize="medium", frameon=True, loc="center left", bbox_to_anchor=(1.15, 0.5))
+            ax.xaxis.pane.fill = False
+            ax.yaxis.pane.fill = False
+            ax.zaxis.pane.fill = False
+            ax.xaxis._axinfo["grid"].update({"linewidth": 0.3, "color": "gray"})
+            ax.yaxis._axinfo["grid"].update({"linewidth": 0.3, "color": "gray"})
+            ax.zaxis._axinfo["grid"].update({"linewidth": 0.3, "color": "gray"})
+            fig.tight_layout()
+            import math
+            for axis, lim in [(ax.xaxis, ax.get_xlim3d()), (ax.yaxis, ax.get_ylim3d()), (ax.zaxis, ax.get_zlim3d())]:
+                axis.set_major_locator(mticker.FixedLocator([math.ceil(lim[0]), math.floor(lim[1])]))
+            plt.savefig(os.path.join(out_dir, "Phase"), dpi=300, bbox_inches="tight")
             plt.close()
 
 

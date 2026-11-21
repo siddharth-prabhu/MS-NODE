@@ -315,7 +315,7 @@ MHD:
   auto: 1
   scale: 0
   noise: 0.0
-  loadDir: "log/MHD/MSNODE/2026-08-26 10:16:04.839848/params"
+  loadDir: "."
   lr: 0.0001
   iterations: 50000
   printEveryEpochs: 50
@@ -640,6 +640,45 @@ CDR:
   singleMLP: 1
   activation: tanh
   solver: Dopri5 # Tsit5 (Tsitouras 5th-order explicit RK), Dopri5 (Dormand-Prince 5th-order explicit RK), Kvaerno5 (5th-order implicit SDIRK for stiff systems)
+  rtol: 1.0e-6
+  atol: 1.0e-8
+  evaluate: 0
+  MSNODE:
+    window: 5
+    guess: init
+    method: LS
+    gnormFactor: 1
+  augLag:
+    window: 5
+    guess: init
+    rho: 10.0
+    rhoFactor: 5.0
+    rhoMax: 10000.0
+    innerIterations: 200
+    gnormFactor: 1
+    patience: 50
+  NODE:
+    patience: 500
+    ho_reg: 0.01
+
+KUR:
+  hlayers: "128"
+  auto: 1
+  scale: 0
+  noise: 0.0
+  loadDir: "log/KUR/MSNODE/2026-09-03 20:46:55.871288/params"
+  lr: 0.01
+  iterations: 10000
+  printEveryEpochs: 50
+  sch: '1000000'
+  lrScheduler: none
+  msg: ''
+  id: ''
+  subdir: ""
+  tol: 5.0e-05
+  singleMLP: 1
+  activation: tanh
+  solver: Dopri5
   rtol: 1.0e-6
   atol: 1.0e-8
   evaluate: 0

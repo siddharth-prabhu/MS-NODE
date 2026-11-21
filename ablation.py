@@ -51,7 +51,6 @@ def run_noise(args):
     if noise == 0.05 :
         config[system]["tol"] = 0.0025 # 0.0035
         config[system]["MSNODE"]["gnormFactor"] = 0.01
-        return
     else :
         config[system]["tol"] = 0.01 # 0.013 
         config[system]["MSNODE"]["gnormFactor"] = 0.005
