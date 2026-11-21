@@ -52,6 +52,7 @@ Standard single-shooting NODE training integrates from t=0 to T, which suffers f
 | `HH` | Hodgkin-Huxley | 4 | [0, 40] |
 | `MHD` | MHD Triadic Model (Carbone-Veltri) | 6 | [0, 20] |
 | `GLY` | Glycolytic Oscillator | 7 | [0, 5] |
+| `KUR` | Kuramoto Oscillator | 100 | [0, 30] |
 
 ## Configuration
 
@@ -105,7 +106,7 @@ All parameters are defined in `config.yaml`. Each system has a top-level section
 ```bash
 git clone https://github.com/siddharth-prabhu/MS-NODE.git
 cd MS-NODE
-pip install jax jaxlib diffrax matplotlib tqdm pyyaml scienceplots pandas
+uv sync
 ```
 
 ## Usage
