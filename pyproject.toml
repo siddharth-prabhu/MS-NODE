@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "msnode"
+version = "0.1.0"
+description = "Multiple Shooting Neural ODE"
+requires-python = ">=3.12"
+dependencies = [
+    "jax>=0.10.1",
+    "jaxlib>=0.10.1",
+    "diffrax>=0.7.2",
+    "equinox>=0.13.8",
+    "numpy>=2.5.3",
+    "matplotlib>=3.10.9",
+    "pandas>=2.3.3",
+    "SciencePlots>=2.2.1",
+    "PyYAML>=6.0.3",
+    "tqdm>=4.67.3",
+]
